@@ -29,14 +29,61 @@ I build **backend services and practical AI applications** in Python. I have 3+ 
 | **AI Crop Doctor** | Farmer photographs a leaf and gets a likely disease and next steps, even offline | On-device MobileNetV2 (TensorFlow Lite) image classifier; the photo never leaves the phone |
 | **Ask Kheti** | Farmer asks a farming question in plain language and gets a grounded answer | RAG over a farming knowledge base: pgvector + `all-MiniLM-L6-v2` embeddings, Groq / Gemini LLMs, with a safety policy that refers chemical dosing to the local Krishi Vigyan Kendra |
 
-**My contributions**
-- **Ask Kheti (RAG):** work on retrieval over pgvector, prompt design and grounded answers from Groq / Gemini, applying the patterns from my enterprise knowledge assistant
-- **AI Crop Doctor:** work on the on-device disease classifier and post-launch improvements, including handling low-confidence and non-crop photos and extending coverage to Indian crops such as rice, cotton, chilli and mango
-- **ML training pipeline:** train and export crop-disease models (EfficientNet-B0 → ONNX), starting with rice disease classes
-- **Backend APIs:** build and maintain Spring Boot microservice endpoints, including the diagnosis service that stores Crop Doctor results
-- Follow the team's engineering process: issue-first changes, feature branches, pull requests and multi-role code review
+### 🧠 My AI/ML contributions
 
-`Kotlin` `Spring Boot` `PostgreSQL + pgvector` `TensorFlow Lite` `EfficientNet` `ONNX` `RAG` `Groq` `Gemini`
+#### 1. Ask Kheti: farmer question answering (RAG)
+```
+Farming knowledge base ──▶ Clean & chunk ──▶ all-MiniLM-L6-v2 embeddings ──▶ PostgreSQL + pgvector
+                                                                                    │
+Farmer question ──▶ Embed query ──▶ Vector similarity search ◀──────────────────────┘
+                                              │
+                                              ▼
+                    Retrieved context + safety policy ──▶ Groq / Gemini LLM ──▶ Grounded answer
+                                                          (no chemical doses; refer to local KVK)
+```
+- Built the retrieval flow: knowledge-base ingestion, chunking, sentence-transformer embeddings and similarity search in **pgvector**
+- Designed prompts that keep answers grounded in retrieved context and follow the platform's farmer-safety policy
+- Integrated **Groq** and **Gemini** as LLM providers behind the support service
+
+#### 2. AI Crop Doctor: leaf disease detection
+```
+Leaf photo (on phone) ──▶ Resize & normalise ──▶ MobileNetV2 (TFLite, on-device) ──▶ Top-k disease scores
+                                                                                          │
+                                         Confidence check ◀───────────────────────────────┘
+                                          │            │
+                                 confident ▼            ▼ low confidence / not a crop
+                          Disease + next steps     "Retake photo / ask an expert"
+                                          │
+                                          ▼
+                          diagnosis-service (Spring Boot) ──▶ farmer's diagnosis history
+```
+- Worked on the on-device classifier so diagnosis works offline and the photo never leaves the phone
+- Added handling for low-confidence and non-crop photos so the app doesn't force every image into a disease
+- Building the **Spring Boot diagnosis service** APIs that store and return each farmer's results
+
+#### 3. ML training pipeline
+```
+Field & public leaf images ──▶ Label & split ──▶ Augment ──▶ Train EfficientNet-B0 ──▶ Evaluate per class
+                                                                                            │
+                                    Export ◀────────────────────────────────────────────────┘
+                                      ├──▶ ONNX (server inference)
+                                      └──▶ TFLite (on-device inference)
+```
+- Building the training pipeline for Indian crops, starting with **rice disease classes** (EfficientNet-B0)
+- Extending coverage beyond the original 38 PlantVillage classes toward rice, cotton, chilli and mango
+- Exporting trained models to **ONNX** for server-side inference and to **TFLite** for the Android app
+
+#### 4. ML DevOps
+```
+Code / model change ──▶ Pull request + review ──▶ CI: build & tests ──▶ Docker image ──▶ Deploy service
+                                                                                   │
+                     Versioned model file ──▶ bundled in app release / served by backend
+```
+- Containerised ML-backed services with **Docker** and shipped them through **CI/CD**
+- Versioned model artefacts alongside the code so each app release and backend deploy uses a known model
+- Followed the team's process for every change: issue first, feature branch, pull request and multi-role code review
+
+`Python` `Kotlin` `Spring Boot` `PostgreSQL + pgvector` `sentence-transformers` `TensorFlow Lite` `MobileNetV2` `EfficientNet` `ONNX` `RAG` `Groq` `Gemini` `Docker` `CI/CD`
 
 ---
 
